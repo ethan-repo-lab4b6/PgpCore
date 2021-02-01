@@ -49,10 +49,11 @@ namespace PgpCore.Tests
             // Arrange
             TestFactory testFactory = new TestFactory();
             await testFactory.ArrangeAsync(keyType, FileType.Known);
-            PGP pgp = new PGP();
+            EncryptionKeys encryptionKeys = new EncryptionKeys(testFactory.PublicKeyFileInfo);
+            PGP pgp = new PGP(encryptionKeys);
 
             // Act
-            await pgp.EncryptFileAsync(testFactory.ContentFilePath, testFactory.EncryptedContentFilePath, testFactory.PublicKeyFilePath);
+            await pgp.EncryptFileAsync(testFactory.ContentFilePath, testFactory.EncryptedContentFilePath);
 
             // Assert
             Assert.True(File.Exists(testFactory.EncryptedContentFilePath));
@@ -68,11 +69,12 @@ namespace PgpCore.Tests
             // Arrange
             TestFactory testFactory = new TestFactory();
             await testFactory.ArrangeAsync(KeyType.Known, FileType.Known);
-            PGP pgp = new PGP();
+            EncryptionKeys encryptionKeys = new EncryptionKeys(testFactory.PublicKeyFileInfo);
+            PGP pgp = new PGP(encryptionKeys);
             pgp.HashAlgorithmTag = hashAlgorithmTag;
 
             // Act
-            await pgp.EncryptFileAsync(testFactory.ContentFilePath, testFactory.EncryptedContentFilePath, testFactory.PublicKeyFilePath);
+            await pgp.EncryptFileAsync(testFactory.ContentFilePath, testFactory.EncryptedContentFilePath);
 
             // Assert
             Assert.True(File.Exists(testFactory.EncryptedContentFilePath));
@@ -90,10 +92,11 @@ namespace PgpCore.Tests
             // Arrange
             TestFactory testFactory = new TestFactory();
             await testFactory.ArrangeAsync(keyType, FileType.Known);
-            PGP pgp = new PGP();
+            EncryptionKeys encryptionKeys = new EncryptionKeys(testFactory.PrivateKeyFileInfo, testFactory.Password);
+            PGP pgp = new PGP(encryptionKeys);
 
             // Act
-            await pgp.SignFileAsync(testFactory.ContentFilePath, testFactory.SignedContentFilePath, testFactory.PrivateKeyFilePath, testFactory.Password);
+            await pgp.SignFileAsync(testFactory.ContentFilePath, testFactory.SignedContentFilePath);
 
             // Assert
             Assert.True(File.Exists(testFactory.SignedContentFilePath));
@@ -111,10 +114,11 @@ namespace PgpCore.Tests
             // Arrange
             TestFactory testFactory = new TestFactory();
             await testFactory.ArrangeAsync(keyType, FileType.Known);
-            PGP pgp = new PGP();
+            EncryptionKeys encryptionKeys = new EncryptionKeys(testFactory.PrivateKeyFileInfo, testFactory.Password);
+            PGP pgp = new PGP(encryptionKeys);
 
             // Act
-            await pgp.ClearSignFileAsync(testFactory.ContentFilePath, testFactory.SignedContentFilePath, testFactory.PrivateKeyFilePath, testFactory.Password);
+            await pgp.ClearSignFileAsync(testFactory.ContentFilePath, testFactory.SignedContentFilePath);
 
             // Assert
             Assert.True(File.Exists(testFactory.SignedContentFilePath));
@@ -132,10 +136,11 @@ namespace PgpCore.Tests
             // Arrange
             TestFactory testFactory = new TestFactory();
             await testFactory.ArrangeAsync(keyType, FileType.Known);
-            PGP pgp = new PGP();
+            EncryptionKeys encryptionKeys = new EncryptionKeys(testFactory.PrivateKeyFileInfo, testFactory.Password);
+            PGP pgp = new PGP(encryptionKeys);
 
             // Act
-            await pgp.ClearSignFileAsync(testFactory.ContentFilePath, testFactory.SignedContentFilePath, testFactory.PrivateKeyFilePath, testFactory.Password);
+            await pgp.ClearSignFileAsync(testFactory.ContentFilePath, testFactory.SignedContentFilePath);
 
             // Assert
             Assert.True(await pgp.VerifyClearFileAsync(testFactory.SignedContentFilePath, testFactory.PublicKeyFilePath));
@@ -155,13 +160,16 @@ namespace PgpCore.Tests
             TestFactory testFactory2 = new TestFactory();
             await testFactory.ArrangeAsync(keyType, FileType.Known);
             await testFactory2.ArrangeAsync(KeyType.Generated);
-            PGP pgp = new PGP();
+            EncryptionKeys encryptionKeysSign = new EncryptionKeys(testFactory.PrivateKeyFileInfo, testFactory.Password);
+            EncryptionKeys encryptionKeysVerify = new EncryptionKeys(testFactory2.PublicKeyFileInfo);
+            PGP pgpSign = new PGP(encryptionKeysSign);
+            PGP pgpVerify = new PGP(encryptionKeysVerify);
 
             // Act
-            await pgp.ClearSignFileAsync(testFactory.ContentFilePath, testFactory.SignedContentFilePath, testFactory.PrivateKeyFilePath, testFactory.Password);
+            await pgpSign.ClearSignFileAsync(testFactory.ContentFilePath, testFactory.SignedContentFilePath);
 
             // Assert
-            Assert.False(await pgp.VerifyClearFileAsync(testFactory.SignedContentFilePath, testFactory2.PublicKeyFilePath));
+            Assert.False(await pgpVerify.VerifyClearFileAsync(testFactory.SignedContentFilePath));
 
             // Teardown
             testFactory.Teardown();
@@ -180,15 +188,17 @@ namespace PgpCore.Tests
             await testFactory.ArrangeAsync(keyType, FileType.Known);
             await testFactory2.ArrangeAsync(KeyType.Generated);
 
-            PGP pgp = new PGP();
-            List<string> keys = new List<string>()
+            List<FileInfo> keys = new List<FileInfo>()
             {
-                testFactory.PublicKeyFilePath,
-                testFactory2.PublicKeyFilePath
+                testFactory.PublicKeyFileInfo,
+                testFactory2.PublicKeyFileInfo
             };
 
+            EncryptionKeys encryptionKeys = new EncryptionKeys(keys);
+            PGP pgp = new PGP(encryptionKeys);
+
             // Act
-            await pgp.EncryptFileAsync(testFactory.ContentFilePath, testFactory.EncryptedContentFilePath, keys);
+            await pgp.EncryptFileAsync(testFactory.ContentFilePath, testFactory.EncryptedContentFilePath);
 
             // Assert
             Assert.True(File.Exists(testFactory.EncryptedContentFilePath));
@@ -207,10 +217,11 @@ namespace PgpCore.Tests
             // Arrange
             TestFactory testFactory = new TestFactory();
             await testFactory.ArrangeAsync(keyType, FileType.Known);
-            PGP pgp = new PGP();
+            EncryptionKeys encryptionKeys = new EncryptionKeys(testFactory.PublicKeyFileInfo, testFactory.PrivateKeyFileInfo, testFactory.Password);
+            PGP pgp = new PGP(encryptionKeys);
 
             // Act
-            await pgp.EncryptFileAndSignAsync(testFactory.ContentFilePath, testFactory.EncryptedContentFilePath, testFactory.PublicKeyFilePath, testFactory.PrivateKeyFilePath, testFactory.Password);
+            await pgp.EncryptFileAndSignAsync(testFactory.ContentFilePath, testFactory.EncryptedContentFilePath);
 
             // Assert
             Assert.True(File.Exists(testFactory.EncryptedContentFilePath));
@@ -231,15 +242,17 @@ namespace PgpCore.Tests
             await testFactory.ArrangeAsync(keyType, FileType.Known);
             await testFactory2.ArrangeAsync(KeyType.Generated);
 
-            PGP pgp = new PGP();
-            List<string> keys = new List<string>()
+            List<FileInfo> keys = new List<FileInfo>()
             {
-                testFactory.PublicKeyFilePath,
-                testFactory2.PublicKeyFilePath
+                testFactory.PublicKeyFileInfo,
+                testFactory2.PublicKeyFileInfo
             };
 
+            EncryptionKeys encryptionKeys = new EncryptionKeys(keys, testFactory.PrivateKeyFileInfo, testFactory.Password);
+            PGP pgp = new PGP(encryptionKeys);
+
             // Act
-            await pgp.EncryptFileAndSignAsync(testFactory.ContentFilePath, testFactory.EncryptedContentFilePath, keys, testFactory.PrivateKeyFilePath, testFactory.Password);
+            await pgp.EncryptFileAndSignAsync(testFactory.ContentFilePath, testFactory.EncryptedContentFilePath);
 
             // Assert
             Assert.True(File.Exists(testFactory.EncryptedContentFilePath));
@@ -258,17 +271,19 @@ namespace PgpCore.Tests
             // Arrange
             TestFactory testFactory = new TestFactory();
             await testFactory.ArrangeAsync(keyType, FileType.Known);
-            PGP pgp = new PGP();
+            EncryptionKeys encryptionKeys = new EncryptionKeys(testFactory.PublicKeyFileInfo);
+            EncryptionKeys decryptionKeys = new EncryptionKeys(testFactory.PrivateKeyFileInfo, testFactory.Password);
+            PGP pgpEncrypt = new PGP(encryptionKeys);
+            PGP pgpDecrypt = new PGP(decryptionKeys);
 
             // Act
-            await pgp.EncryptFileAsync(testFactory.ContentFilePath, testFactory.EncryptedContentFilePath, testFactory.PublicKeyFilePath);
-            await pgp.DecryptFileAsync(testFactory.EncryptedContentFilePath, testFactory.DecryptedContentFilePath, testFactory.PrivateKeyFilePath, testFactory.Password);
-            string decryptedContent = await File.ReadAllTextAsync(testFactory.DecryptedContentFilePath);
+            await pgpEncrypt.EncryptFileAsync(testFactory.ContentFilePath, testFactory.EncryptedContentFilePath);
+            await pgpDecrypt.DecryptFileAsync(testFactory.EncryptedContentFilePath, testFactory.DecryptedContentFilePath);
 
             // Assert
-            Assert.True(File.Exists(testFactory.EncryptedContentFilePath));
-            Assert.True(File.Exists(testFactory.DecryptedContentFilePath));
-            Assert.Equal(testFactory.Content, decryptedContent.Trim());
+            Assert.True(testFactory.EncryptedContentFileInfo.Exists);
+            Assert.True(testFactory.DecryptedContentFileInfo.Exists);
+            Assert.Equal(testFactory.Content, testFactory.DecryptedContent.Trim());
 
             // Teardown
             testFactory.Teardown();
@@ -281,42 +296,44 @@ namespace PgpCore.Tests
             // Arrange
             TestFactory testFactory = new TestFactory();
             await testFactory.ArrangeAsync(KeyType.Known, FileType.Known);
-            PGP pgp = new PGP();
-            pgp.HashAlgorithmTag = hashAlgorithmTag;
+            EncryptionKeys encryptionKeys = new EncryptionKeys(testFactory.PublicKeyFileInfo);
+            EncryptionKeys decryptionKeys = new EncryptionKeys(testFactory.PrivateKeyFileInfo, testFactory.Password);
+            PGP pgpEncrypt = new PGP(encryptionKeys);
+            PGP pgpDecrypt = new PGP(decryptionKeys);
+            pgpEncrypt.HashAlgorithmTag = hashAlgorithmTag;
 
             // Act
-            await pgp.EncryptFileAsync(testFactory.ContentFilePath, testFactory.EncryptedContentFilePath, testFactory.PublicKeyFilePath);
-            await pgp.DecryptFileAsync(testFactory.EncryptedContentFilePath, testFactory.DecryptedContentFilePath, testFactory.PrivateKeyFilePath, testFactory.Password);
-            string decryptedContent = await File.ReadAllTextAsync(testFactory.DecryptedContentFilePath);
+            await pgpEncrypt.EncryptFileAsync(testFactory.ContentFilePath, testFactory.EncryptedContentFilePath);
+            await pgpDecrypt.DecryptFileAsync(testFactory.EncryptedContentFilePath, testFactory.DecryptedContentFilePath);
 
             // Assert
-            Assert.True(File.Exists(testFactory.EncryptedContentFilePath));
-            Assert.True(File.Exists(testFactory.DecryptedContentFilePath));
-            Assert.Equal(testFactory.Content, decryptedContent.Trim());
+            Assert.True(testFactory.EncryptedContentFileInfo.Exists);
+            Assert.True(testFactory.DecryptedContentFileInfo.Exists);
+            Assert.Equal(testFactory.Content, testFactory.DecryptedContent.Trim());
 
             // Teardown
             testFactory.Teardown();
         }
 
-        //[Theory]
-        //[InlineData(KeyType.Generated, FileType.GeneratedLarge)]
-        //public async Task DecryptLargeFile_DecryptEncryptedFile(KeyType keyType, FileType fileType)
-        //{
-        //    // Arrange
-        //    Arrange(keyType, fileType);
-        //    PGP pgp = new PGP();
+        ////[Theory]
+        ////[InlineData(KeyType.Generated, FileType.GeneratedLarge)]
+        ////public async Task DecryptLargeFile_DecryptEncryptedFile(KeyType keyType, FileType fileType)
+        ////{
+        ////    // Arrange
+        ////    Arrange(keyType, fileType);
+        ////    PGP pgp = new PGP(encryptionKeys);
 
-        //    // Act
-        //    pgp.EncryptFile(testFactory.ContentFilePath, testFactory.EncryptedContentFilePath, testFactory.PublicKeyFilePath);
-        //    pgp.DecryptFile(testFactory.EncryptedContentFilePath, testFactory.DecryptedContentFilePath, testFactory.PrivateKeyFilePath, testFactory.Password);
+        ////    // Act
+        ////    pgp.EncryptFile(testFactory.ContentFilePath, testFactory.EncryptedContentFilePath, testFactory.PublicKeyFilePath);
+        ////    pgp.DecryptFile(testFactory.EncryptedContentFilePath, testFactory.DecryptedContentFilePath, testFactory.PrivateKeyFilePath, testFactory.Password);
 
-        //    // Assert
-        //    Assert.True(File.Exists(testFactory.EncryptedContentFilePath));
-        //    Assert.True(File.Exists(testFactory.DecryptedContentFilePath));
+        ////    // Assert
+        ////    Assert.True(File.Exists(testFactory.EncryptedContentFilePath));
+        ////    Assert.True(File.Exists(testFactory.DecryptedContentFilePath));
 
-        //    // Teardown
-        //    Teardown();
-        //}
+        ////    // Teardown
+        ////    Teardown();
+        ////}
 
         [Theory]
         [InlineData(KeyType.Generated)]
@@ -330,26 +347,29 @@ namespace PgpCore.Tests
             await testFactory.ArrangeAsync(keyType, FileType.Known);
             await testFactory2.ArrangeAsync(KeyType.Generated, FileType.Known);
 
-            PGP pgp = new PGP();
-            List<string> keys = new List<string>()
+            List<FileInfo> keys = new List<FileInfo>()
             {
-                testFactory.PublicKeyFilePath,
-                testFactory2.PublicKeyFilePath
+                testFactory.PublicKeyFileInfo,
+                testFactory2.PublicKeyFileInfo
             };
 
+            EncryptionKeys encryptionKeys = new EncryptionKeys(keys, testFactory.PrivateKeyFileInfo, testFactory.Password);
+            EncryptionKeys decryptionKeys = new EncryptionKeys(testFactory2.PrivateKeyFileInfo, testFactory2.Password);
+
+            PGP pgpEncrypt = new PGP(encryptionKeys);
+            PGP pgpDecrypt = new PGP(decryptionKeys);
+
             // Act
-            await pgp.EncryptFileAsync(testFactory.ContentFilePath, testFactory.EncryptedContentFilePath, keys);
-            await pgp.DecryptFileAsync(testFactory.EncryptedContentFilePath, testFactory.DecryptedContentFilePath, testFactory.PrivateKeyFilePath, testFactory.Password);
-            await pgp.DecryptFileAsync(testFactory.EncryptedContentFilePath, testFactory2.DecryptedContentFilePath, testFactory2.PrivateKeyFilePath, testFactory2.Password);
-            string decryptedContent1 = await File.ReadAllTextAsync(testFactory.DecryptedContentFilePath);
-            string decryptedContent2 = await File.ReadAllTextAsync(testFactory2.DecryptedContentFilePath);
+            await pgpEncrypt.EncryptFileAsync(testFactory.ContentFilePath, testFactory.EncryptedContentFilePath);
+            await pgpEncrypt.DecryptFileAsync(testFactory.EncryptedContentFilePath, testFactory.DecryptedContentFilePath);
+            await pgpDecrypt.DecryptFileAsync(testFactory.EncryptedContentFilePath, testFactory2.DecryptedContentFilePath);
 
             // Assert
-            Assert.True(File.Exists(testFactory.EncryptedContentFilePath));
-            Assert.True(File.Exists(testFactory.DecryptedContentFilePath));
-            Assert.True(File.Exists(testFactory2.DecryptedContentFilePath));
-            Assert.Equal(testFactory.Content, decryptedContent1.Trim());
-            Assert.Equal(testFactory.Content, decryptedContent2.Trim());
+            Assert.True(testFactory.EncryptedContentFileInfo.Exists);
+            Assert.True(testFactory.DecryptedContentFileInfo.Exists);
+            Assert.True(testFactory2.DecryptedContentFileInfo.Exists);
+            Assert.Equal(testFactory.Content, testFactory.DecryptedContent.Trim());
+            Assert.Equal(testFactory.Content, testFactory2.DecryptedContent.Trim());
 
             // Teardown
             testFactory.Teardown();
@@ -364,17 +384,17 @@ namespace PgpCore.Tests
             // Arrange
             TestFactory testFactory = new TestFactory();
             await testFactory.ArrangeAsync(keyType, FileType.Known);
-            PGP pgp = new PGP();
+            EncryptionKeys encryptionKeys = new EncryptionKeys(testFactory.PublicKeyFileInfo, testFactory.PrivateKeyFileInfo, testFactory.Password);
+            PGP pgp = new PGP(encryptionKeys);
 
             // Act
-            await pgp.EncryptFileAndSignAsync(testFactory.ContentFilePath, testFactory.EncryptedContentFilePath, testFactory.PublicKeyFilePath, testFactory.PrivateKeyFilePath, testFactory.Password, armor: false);
-            await pgp.DecryptFileAsync(testFactory.EncryptedContentFilePath, testFactory.DecryptedContentFilePath, testFactory.PrivateKeyFilePath, testFactory.Password);
-            string decryptedContent = await File.ReadAllTextAsync(testFactory.DecryptedContentFilePath);
+            await pgp.EncryptFileAndSignAsync(testFactory.ContentFilePath, testFactory.EncryptedContentFilePath, armor: false);
+            await pgp.DecryptFileAsync(testFactory.EncryptedContentFilePath, testFactory.DecryptedContentFilePath);
 
             // Assert
-            Assert.True(File.Exists(testFactory.EncryptedContentFilePath));
-            Assert.True(File.Exists(testFactory.DecryptedContentFilePath));
-            Assert.Equal(testFactory.Content, decryptedContent.Trim());
+            Assert.True(testFactory.EncryptedContentFileInfo.Exists);
+            Assert.True(testFactory.DecryptedContentFileInfo.Exists);
+            Assert.Equal(testFactory.Content, testFactory.DecryptedContent.Trim());
 
             // Teardown
             testFactory.Teardown();
@@ -392,26 +412,29 @@ namespace PgpCore.Tests
             await testFactory.ArrangeAsync(keyType, FileType.Known);
             await testFactory2.ArrangeAsync(KeyType.Generated, FileType.Known);
 
-            PGP pgp = new PGP();
-            List<string> keys = new List<string>()
+            List<FileInfo> keys = new List<FileInfo>()
             {
-                testFactory.PublicKeyFilePath,
-                testFactory2.PublicKeyFilePath
+                testFactory.PublicKeyFileInfo,
+                testFactory2.PublicKeyFileInfo
             };
 
+            EncryptionKeys encryptionKeys = new EncryptionKeys(keys, testFactory.PrivateKeyFileInfo, testFactory.Password);
+            EncryptionKeys decryptionKeys = new EncryptionKeys(testFactory2.PrivateKeyFileInfo, testFactory2.Password);
+
+            PGP pgpEncrypt = new PGP(encryptionKeys);
+            PGP pgpDecrypt = new PGP(decryptionKeys);
+
             // Act
-            await pgp.EncryptFileAndSignAsync(testFactory.ContentFilePath, testFactory.EncryptedContentFilePath, keys, testFactory.PrivateKeyFilePath, testFactory.Password);
-            await pgp.DecryptFileAsync(testFactory.EncryptedContentFilePath, testFactory.DecryptedContentFilePath, testFactory.PrivateKeyFilePath, testFactory.Password);
-            await pgp.DecryptFileAsync(testFactory.EncryptedContentFilePath, testFactory2.DecryptedContentFilePath, testFactory2.PrivateKeyFilePath, testFactory2.Password);
-            string decryptedContent1 = await File.ReadAllTextAsync(testFactory.DecryptedContentFilePath);
-            string decryptedContent2 = await File.ReadAllTextAsync(testFactory2.DecryptedContentFilePath);
+            await pgpEncrypt.EncryptFileAndSignAsync(testFactory.ContentFilePath, testFactory.EncryptedContentFilePath);
+            await pgpEncrypt.DecryptFileAsync(testFactory.EncryptedContentFilePath, testFactory.DecryptedContentFilePath);
+            await pgpDecrypt.DecryptFileAsync(testFactory.EncryptedContentFilePath, testFactory2.DecryptedContentFilePath);
 
             // Assert
-            Assert.True(File.Exists(testFactory.EncryptedContentFilePath));
-            Assert.True(File.Exists(testFactory.DecryptedContentFilePath));
-            Assert.True(File.Exists(testFactory2.DecryptedContentFilePath));
-            Assert.Equal(testFactory.Content, decryptedContent1.Trim());
-            Assert.Equal(testFactory.Content, decryptedContent2.Trim());
+            Assert.True(testFactory.EncryptedContentFileInfo.Exists);
+            Assert.True(testFactory.DecryptedContentFileInfo.Exists);
+            Assert.True(testFactory2.DecryptedContentFileInfo.Exists);
+            Assert.Equal(testFactory.Content, testFactory.DecryptedContent.Trim());
+            Assert.Equal(testFactory.Content, testFactory2.DecryptedContent.Trim());
 
             // Teardown
             testFactory.Teardown();
@@ -427,22 +450,23 @@ namespace PgpCore.Tests
             TestFactory testFactory = new TestFactory();
             TestFactory testFactory2 = new TestFactory();
             await testFactory.ArrangeAsync(keyType, FileType.Known);
-            await testFactory2.ArrangeAsync(KeyType.Generated, FileType.Known);
 
-            PGP pgp = new PGP();
+            EncryptionKeys encryptionKeys = new EncryptionKeys(testFactory.PublicKeyFileInfo);
+            EncryptionKeys decryptionKeys = new EncryptionKeys(testFactory.PrivateKeyFileInfo, testFactory.Password);
+
+            PGP pgpEncrypt = new PGP(encryptionKeys);
+            PGP pgpDecrypt = new PGP(decryptionKeys);
 
             // Act
-            await pgp.EncryptFileAsync(testFactory.ContentFilePath, testFactory.EncryptedContentFilePath, testFactory2.PublicKeyFilePath);
-            var ex = await Assert.ThrowsAsync<PgpException>(async () => await pgp.DecryptFileAndVerifyAsync(testFactory.EncryptedContentFilePath,
-                testFactory.DecryptedContentFilePath, testFactory.PublicKeyFilePath, testFactory2.PrivateKeyFilePath, testFactory2.Password));
-
-            string decryptedContent = await File.ReadAllTextAsync(testFactory.DecryptedContentFilePath);
+            await pgpEncrypt.EncryptFileAsync(testFactory.ContentFilePath, testFactory.EncryptedContentFilePath);
+            var ex = await Assert.ThrowsAsync<PgpException>(async () => await pgpDecrypt.DecryptFileAndVerifyAsync(testFactory.EncryptedContentFilePath,
+                testFactory.DecryptedContentFilePath));
 
             // Assert
             Assert.Equal("File was not signed.", ex.Message);
-            Assert.True(File.Exists(testFactory.EncryptedContentFilePath));
-            Assert.True(File.Exists(testFactory.DecryptedContentFilePath));
-            Assert.Equal(string.Empty, decryptedContent.Trim());
+            Assert.True(testFactory.EncryptedContentFileInfo.Exists);
+            Assert.True(testFactory.DecryptedContentFileInfo.Exists);
+            Assert.Equal(string.Empty, testFactory.DecryptedContent.Trim());
 
             // Teardown
             testFactory.Teardown();
@@ -461,20 +485,22 @@ namespace PgpCore.Tests
             await testFactory.ArrangeAsync(keyType, FileType.Known);
             await testFactory2.ArrangeAsync(KeyType.Generated, FileType.Known);
 
-            PGP pgp = new PGP();
+            EncryptionKeys encryptionKeys = new EncryptionKeys(testFactory.PublicKeyFileInfo, testFactory.PrivateKeyFileInfo, testFactory.Password);
+            EncryptionKeys decryptionKeys = new EncryptionKeys(testFactory2.PublicKeyFileInfo, testFactory.PrivateKeyFileInfo, testFactory.Password);
+
+            PGP pgpEncrypt = new PGP(encryptionKeys);
+            PGP pgpDecrypt = new PGP(decryptionKeys);
 
             // Act
-            await pgp.EncryptFileAndSignAsync(testFactory.ContentFilePath, testFactory.EncryptedContentFilePath, testFactory.PublicKeyFilePath, testFactory.PrivateKeyFilePath, testFactory.Password);
-            var ex = await Assert.ThrowsAsync<PgpException>(async () => await pgp.DecryptFileAndVerifyAsync(testFactory.EncryptedContentFilePath,
-                testFactory.DecryptedContentFilePath, testFactory2.PublicKeyFilePath, testFactory.PrivateKeyFilePath, testFactory.Password));
-
-            string decryptedContent = await File.ReadAllTextAsync(testFactory.DecryptedContentFilePath);
+            await pgpEncrypt.EncryptFileAndSignAsync(testFactory.ContentFilePath, testFactory.EncryptedContentFilePath);
+            var ex = await Assert.ThrowsAsync<PgpException>(async () => await pgpDecrypt.DecryptFileAndVerifyAsync(testFactory.EncryptedContentFilePath,
+                testFactory.DecryptedContentFilePath));
 
             // Assert
             Assert.Equal("Failed to verify file.", ex.Message);
-            Assert.True(File.Exists(testFactory.EncryptedContentFilePath));
-            Assert.True(File.Exists(testFactory.DecryptedContentFilePath));
-            Assert.Equal(string.Empty, decryptedContent.Trim());
+            Assert.True(testFactory.EncryptedContentFileInfo.Exists);
+            Assert.True(testFactory.DecryptedContentFileInfo.Exists);
+            Assert.Equal(string.Empty, testFactory.DecryptedContent.Trim());
 
             // Teardown
             testFactory.Teardown();
@@ -489,17 +515,18 @@ namespace PgpCore.Tests
             // Arrange
             TestFactory testFactory = new TestFactory();
             await testFactory.ArrangeAsync(keyType, FileType.Known);
-            PGP pgp = new PGP();
+            EncryptionKeys encryptionKeys = new EncryptionKeys(testFactory.PublicKeyFileInfo, testFactory.PrivateKeyFileInfo, testFactory.Password);
+
+            PGP pgp = new PGP(encryptionKeys);
 
             // Act
-            await pgp.EncryptFileAndSignAsync(testFactory.ContentFilePath, testFactory.EncryptedContentFilePath, testFactory.PublicKeyFilePath, testFactory.PrivateKeyFilePath, testFactory.Password);
-            await pgp.DecryptFileAndVerifyAsync(testFactory.EncryptedContentFilePath, testFactory.DecryptedContentFilePath, testFactory.PublicKeyFilePath, testFactory.PrivateKeyFilePath, testFactory.Password);
-            string decryptedContent = await File.ReadAllTextAsync(testFactory.DecryptedContentFilePath);
+            await pgp.EncryptFileAndSignAsync(testFactory.ContentFilePath, testFactory.EncryptedContentFilePath);
+            await pgp.DecryptFileAndVerifyAsync(testFactory.EncryptedContentFilePath, testFactory.DecryptedContentFilePath);
 
             // Assert
-            Assert.True(File.Exists(testFactory.EncryptedContentFilePath));
-            Assert.True(File.Exists(testFactory.DecryptedContentFilePath));
-            Assert.Equal(testFactory.Content, decryptedContent.Trim());
+            Assert.True(testFactory.EncryptedContentFileInfo.Exists);
+            Assert.True(testFactory.DecryptedContentFileInfo.Exists);
+            Assert.Equal(testFactory.Content, testFactory.DecryptedContent.Trim());
 
             // Teardown
             testFactory.Teardown();
@@ -514,20 +541,21 @@ namespace PgpCore.Tests
             // Arrange
             TestFactory testFactory = new TestFactory();
             await testFactory.ArrangeAsync(keyType, FileType.Known);
-            PGP pgp = new PGP
+            EncryptionKeys encryptionKeys = new EncryptionKeys(testFactory.PublicKeyFileInfo, testFactory.PrivateKeyFileInfo, testFactory.Password);
+
+            PGP pgp = new PGP(encryptionKeys)
             {
                 CompressionAlgorithm = CompressionAlgorithmTag.Zip,
             };
 
             // Act
-            await pgp.EncryptFileAndSignAsync(testFactory.ContentFilePath, testFactory.EncryptedContentFilePath, testFactory.PublicKeyFilePath, testFactory.PrivateKeyFilePath, testFactory.Password);
-            await pgp.DecryptFileAndVerifyAsync(testFactory.EncryptedContentFilePath, testFactory.DecryptedContentFilePath, testFactory.PublicKeyFilePath, testFactory.PrivateKeyFilePath, testFactory.Password);
-            string decryptedContent = await File.ReadAllTextAsync(testFactory.DecryptedContentFilePath);
+            await pgp.EncryptFileAndSignAsync(testFactory.ContentFilePath, testFactory.EncryptedContentFilePath);
+            await pgp.DecryptFileAndVerifyAsync(testFactory.EncryptedContentFilePath, testFactory.DecryptedContentFilePath);
 
             // Assert
-            Assert.True(File.Exists(testFactory.EncryptedContentFilePath));
-            Assert.True(File.Exists(testFactory.DecryptedContentFilePath));
-            Assert.Equal(testFactory.Content, decryptedContent.Trim());
+            Assert.True(testFactory.EncryptedContentFileInfo.Exists);
+            Assert.True(testFactory.DecryptedContentFileInfo.Exists);
+            Assert.Equal(testFactory.Content, testFactory.DecryptedContent.Trim());
 
             // Teardown
             testFactory.Teardown();
@@ -545,17 +573,20 @@ namespace PgpCore.Tests
             await testFactory.ArrangeAsync(keyType, FileType.Known);
             await testFactory2.ArrangeAsync(KeyType.Generated, FileType.Known);
 
-            PGP pgp = new PGP();
+            EncryptionKeys encryptionKeys = new EncryptionKeys(testFactory2.PublicKeyFileInfo, testFactory.PrivateKeyFileInfo, testFactory.Password);
+            EncryptionKeys decryptionKeys = new EncryptionKeys(testFactory.PublicKeyFileInfo, testFactory2.PrivateKeyFileInfo, testFactory2.Password);
+
+            PGP pgpEncrypt = new PGP(encryptionKeys);
+            PGP pgpDecrypt = new PGP(decryptionKeys);
 
             // Act
-            await pgp.EncryptFileAndSignAsync(testFactory.ContentFilePath, testFactory.EncryptedContentFilePath, testFactory2.PublicKeyFilePath, testFactory.PrivateKeyFilePath, testFactory.Password);
-            await pgp.DecryptFileAndVerifyAsync(testFactory.EncryptedContentFilePath, testFactory.DecryptedContentFilePath, testFactory.PublicKeyFilePath, testFactory2.PrivateKeyFilePath, testFactory2.Password);
-            string decryptedContent = await File.ReadAllTextAsync(testFactory.DecryptedContentFilePath);
+            await pgpEncrypt.EncryptFileAndSignAsync(testFactory.ContentFilePath, testFactory.EncryptedContentFilePath);
+            await pgpDecrypt.DecryptFileAndVerifyAsync(testFactory.EncryptedContentFilePath, testFactory.DecryptedContentFilePath);
 
             // Assert
-            Assert.True(File.Exists(testFactory.EncryptedContentFilePath));
-            Assert.True(File.Exists(testFactory.DecryptedContentFilePath));
-            Assert.Equal(testFactory.Content, decryptedContent.Trim());
+            Assert.True(testFactory.EncryptedContentFileInfo.Exists);
+            Assert.True(testFactory.DecryptedContentFileInfo.Exists);
+            Assert.Equal(testFactory.Content, testFactory.DecryptedContent.Trim());
 
             // Teardown
             testFactory.Teardown();
@@ -570,14 +601,15 @@ namespace PgpCore.Tests
             // Arrange
             TestFactory testFactory = new TestFactory();
             await testFactory.ArrangeAsync(keyType, FileType.Known);
-            PGP pgp = new PGP();
+            EncryptionKeys encryptionKeys = new EncryptionKeys(testFactory.PublicKeyFileInfo, testFactory.PrivateKeyFileInfo, testFactory.Password);
+            PGP pgp = new PGP(encryptionKeys);
 
             // Act
-            await pgp.EncryptFileAndSignAsync(testFactory.ContentFilePath, testFactory.EncryptedContentFilePath, testFactory.PublicKeyFilePath, testFactory.PrivateKeyFilePath, testFactory.Password);
-            bool verified = await pgp.VerifyFileAsync(testFactory.EncryptedContentFilePath, testFactory.PublicKeyFilePath);
+            await pgp.EncryptFileAndSignAsync(testFactory.ContentFilePath, testFactory.EncryptedContentFilePath);
+            bool verified = await pgp.VerifyFileAsync(testFactory.EncryptedContentFilePath);
 
             // Assert
-            Assert.True(File.Exists(testFactory.EncryptedContentFilePath));
+            Assert.True(testFactory.EncryptedContentFileInfo.Exists);
             Assert.True(verified);
 
             // Teardown
@@ -596,14 +628,18 @@ namespace PgpCore.Tests
             await testFactory.ArrangeAsync(keyType, FileType.Known);
             await testFactory2.ArrangeAsync(KeyType.Generated, FileType.Known);
 
-            PGP pgp = new PGP();
+            EncryptionKeys encryptionKeys = new EncryptionKeys(testFactory.PublicKeyFileInfo, testFactory.PrivateKeyFileInfo, testFactory.Password);
+            EncryptionKeys decryptionKeys = new EncryptionKeys(testFactory2.PublicKeyFileInfo);
+
+            PGP pgpEncrypt = new PGP(encryptionKeys);
+            PGP pgpDecrypt = new PGP(decryptionKeys);
 
             // Act
-            await pgp.EncryptFileAndSignAsync(testFactory.ContentFilePath, testFactory.EncryptedContentFilePath, testFactory.PublicKeyFilePath, testFactory.PrivateKeyFilePath, testFactory.Password);
-            bool verified = await pgp.VerifyFileAsync(testFactory.EncryptedContentFilePath, testFactory2.PublicKeyFilePath);
+            await pgpEncrypt.EncryptFileAndSignAsync(testFactory.ContentFilePath, testFactory.EncryptedContentFilePath);
+            bool verified = await pgpDecrypt.VerifyFileAsync(testFactory.EncryptedContentFilePath);
 
             // Assert
-            Assert.True(File.Exists(testFactory.EncryptedContentFilePath));
+            Assert.True(testFactory.EncryptedContentFileInfo.Exists);
             Assert.False(verified);
 
             // Teardown
@@ -619,14 +655,15 @@ namespace PgpCore.Tests
             // Arrange
             TestFactory testFactory = new TestFactory();
             await testFactory.ArrangeAsync(keyType, FileType.Known);
-            PGP pgp = new PGP();
+            EncryptionKeys encryptionKeys = new EncryptionKeys(testFactory.PublicKeyFileInfo, testFactory.PrivateKeyFileInfo, testFactory.Password);
+            PGP pgp = new PGP(encryptionKeys);
 
             // Act
-            await pgp.SignFileAsync(testFactory.ContentFilePath, testFactory.SignedContentFilePath, testFactory.PrivateKeyFilePath, testFactory.Password);
-            bool verified = await pgp.VerifyFileAsync(testFactory.SignedContentFilePath, testFactory.PublicKeyFilePath);
+            await pgp.SignFileAsync(testFactory.ContentFilePath, testFactory.SignedContentFilePath);
+            bool verified = await pgp.VerifyFileAsync(testFactory.SignedContentFilePath);
 
             // Assert
-            Assert.True(File.Exists(testFactory.SignedContentFilePath));
+            Assert.True(testFactory.SignedContentFileInfo.Exists);
             Assert.True(verified);
 
             // Teardown
@@ -645,14 +682,17 @@ namespace PgpCore.Tests
             await testFactory.ArrangeAsync(keyType, FileType.Known);
             await testFactory2.ArrangeAsync(KeyType.Generated, FileType.Known);
 
-            PGP pgp = new PGP();
+            EncryptionKeys encryptionKeys = new EncryptionKeys(testFactory.PrivateKeyFileInfo, testFactory.Password);
+            EncryptionKeys decryptionKeys = new EncryptionKeys(testFactory2.PublicKeyFileInfo);
+            PGP pgpEncrypt = new PGP(encryptionKeys);
+            PGP pgpDecrypt = new PGP(decryptionKeys);
 
             // Act
-            await pgp.SignFileAsync(testFactory.ContentFilePath, testFactory.SignedContentFilePath, testFactory.PrivateKeyFilePath, testFactory.Password);
-            bool verified = await pgp.VerifyFileAsync(testFactory.SignedContentFilePath, testFactory2.PublicKeyFilePath);
+            await pgpEncrypt.SignFileAsync(testFactory.ContentFilePath, testFactory.SignedContentFilePath);
+            bool verified = await pgpDecrypt.VerifyFileAsync(testFactory.SignedContentFilePath);
 
             // Assert
-            Assert.True(File.Exists(testFactory.SignedContentFilePath));
+            Assert.True(testFactory.SignedContentFileInfo.Exists);
             Assert.False(verified);
 
             // Teardown
@@ -670,16 +710,16 @@ namespace PgpCore.Tests
             // Arrange
             TestFactory testFactory = new TestFactory();
             await testFactory.ArrangeAsync(keyType, FileType.Known);
-            PGP pgp = new PGP();
+            EncryptionKeys encryptionKeys = new EncryptionKeys(testFactory.PublicKeyStream);
+            PGP pgp = new PGP(encryptionKeys);
 
             // Act
-            using (FileStream inputFileStream = new FileStream(testFactory.ContentFilePath, FileMode.Open, FileAccess.Read))
+            using (Stream inputFileStream = testFactory.ContentStream)
             using (Stream outputFileStream = File.Create(testFactory.EncryptedContentFilePath))
-            using (Stream publicKeyStream = new FileStream(testFactory.PublicKeyFilePath, FileMode.Open, FileAccess.Read))
-                await pgp.EncryptStreamAsync(inputFileStream, outputFileStream, publicKeyStream);
+                await pgp.EncryptStreamAsync(inputFileStream, outputFileStream);
 
             // Assert
-            Assert.True(File.Exists(testFactory.EncryptedContentFilePath));
+            Assert.True(testFactory.EncryptedContentFileInfo.Exists);
 
             // Teardown
             testFactory.Teardown();
@@ -694,16 +734,16 @@ namespace PgpCore.Tests
             // Arrange
             TestFactory testFactory = new TestFactory();
             await testFactory.ArrangeAsync(keyType, FileType.Known);
-            PGP pgp = new PGP();
+            EncryptionKeys encryptionKeys = new EncryptionKeys(testFactory.PrivateKeyStream, testFactory.Password);
+            PGP pgp = new PGP(encryptionKeys);
 
             // Act
-            using (FileStream inputFileStream = new FileStream(testFactory.ContentFilePath, FileMode.Open, FileAccess.Read))
+            using (Stream inputFileStream = testFactory.ContentStream)
             using (Stream outputFileStream = File.Create(testFactory.EncryptedContentFilePath))
-            using (Stream privateKeyStream = new FileStream(testFactory.PrivateKeyFilePath, FileMode.Open, FileAccess.Read))
-                await pgp.SignStreamAsync(inputFileStream, outputFileStream, privateKeyStream, testFactory.Password);
+                await pgp.SignStreamAsync(inputFileStream, outputFileStream);
 
             // Assert
-            Assert.True(File.Exists(testFactory.EncryptedContentFilePath));
+            Assert.True(testFactory.EncryptedContentFileInfo.Exists);
 
             // Teardown
             testFactory.Teardown();
@@ -721,17 +761,23 @@ namespace PgpCore.Tests
             await testFactory.ArrangeAsync(keyType, FileType.Known);
             await testFactory2.ArrangeAsync(KeyType.Generated, FileType.Known);
 
-            PGP pgp = new PGP();
+            List<Stream> keys = new List<Stream>()
+            {
+                testFactory.PublicKeyStream,
+                testFactory2.PublicKeyStream
+            };
+
+            EncryptionKeys encryptionKeys = new EncryptionKeys(keys, testFactory.PrivateKeyStream, testFactory.Password);
+
+            PGP pgp = new PGP(encryptionKeys);
 
             // Act
-            using (FileStream inputFileStream = new FileStream(testFactory.ContentFilePath, FileMode.Open, FileAccess.Read))
+            using (Stream inputFileStream = testFactory.ContentStream)
             using (Stream outputFileStream = File.Create(testFactory.EncryptedContentFilePath))
-            using (Stream publicKeyStream1 = new FileStream(testFactory.PublicKeyFilePath, FileMode.Open, FileAccess.Read))
-            using (Stream publicKeyStream2 = new FileStream(testFactory2.PublicKeyFilePath, FileMode.Open, FileAccess.Read))
-                await pgp.EncryptStreamAsync(inputFileStream, outputFileStream, new List<Stream>() { publicKeyStream1, publicKeyStream2 });
+                await pgp.EncryptStreamAsync(inputFileStream, outputFileStream);
 
             // Assert
-            Assert.True(File.Exists(testFactory.EncryptedContentFilePath));
+            Assert.True(testFactory.EncryptedContentFileInfo.Exists);
 
             // Teardown
             testFactory.Teardown();
@@ -746,17 +792,16 @@ namespace PgpCore.Tests
             // Arrange
             TestFactory testFactory = new TestFactory();
             await testFactory.ArrangeAsync(keyType, FileType.Known);
-            PGP pgp = new PGP();
+            EncryptionKeys encryptionKeys = new EncryptionKeys(testFactory.PublicKeyStream, testFactory.PrivateKeyStream, testFactory.Password);
+            PGP pgp = new PGP(encryptionKeys);
 
             // Act
-            using (FileStream inputFileStream = new FileStream(testFactory.ContentFilePath, FileMode.Open, FileAccess.Read))
+            using (Stream inputFileStream = testFactory.ContentStream)
             using (Stream outputFileStream = File.Create(testFactory.EncryptedContentFilePath))
-            using (Stream publicKeyStream = new FileStream(testFactory.PublicKeyFilePath, FileMode.Open, FileAccess.Read))
-            using (Stream privateKeyStream = new FileStream(testFactory.PrivateKeyFilePath, FileMode.Open, FileAccess.Read))
-                await pgp.EncryptStreamAndSignAsync(inputFileStream, outputFileStream, publicKeyStream, privateKeyStream, testFactory.Password);
+                await pgp.EncryptStreamAndSignAsync(inputFileStream, outputFileStream);
 
             // Assert
-            Assert.True(File.Exists(testFactory.EncryptedContentFilePath));
+            Assert.True(testFactory.EncryptedContentFileInfo.Exists);
 
             // Teardown
             testFactory.Teardown();
@@ -774,18 +819,23 @@ namespace PgpCore.Tests
             await testFactory.ArrangeAsync(keyType, FileType.Known);
             await testFactory2.ArrangeAsync(KeyType.Generated, FileType.Known);
 
-            PGP pgp = new PGP();
+            List<Stream> keys = new List<Stream>()
+            {
+                testFactory.PublicKeyStream,
+                testFactory2.PublicKeyStream
+            };
+
+            EncryptionKeys encryptionKeys = new EncryptionKeys(keys, testFactory.PrivateKeyStream, testFactory.Password);
+
+            PGP pgp = new PGP(encryptionKeys);
 
             // Act
-            using (FileStream inputFileStream = new FileStream(testFactory.ContentFilePath, FileMode.Open, FileAccess.Read))
+            using (Stream inputFileStream = testFactory.ContentStream)
             using (Stream outputFileStream = File.Create(testFactory.EncryptedContentFilePath))
-            using (Stream publicKeyStream1 = new FileStream(testFactory.PublicKeyFilePath, FileMode.Open, FileAccess.Read))
-            using (Stream publicKeyStream2 = new FileStream(testFactory2.PublicKeyFilePath, FileMode.Open, FileAccess.Read))
-            using (Stream privateKeyStream = new FileStream(testFactory.PrivateKeyFilePath, FileMode.Open, FileAccess.Read))
-                await pgp.EncryptStreamAndSignAsync(inputFileStream, outputFileStream, new List<Stream>() { publicKeyStream1, publicKeyStream2 }, privateKeyStream, testFactory.Password);
+                await pgp.EncryptStreamAndSignAsync(inputFileStream, outputFileStream);
 
             // Assert
-            Assert.True(File.Exists(testFactory.EncryptedContentFilePath));
+            Assert.True(testFactory.EncryptedContentFileInfo.Exists);
 
             // Teardown
             testFactory.Teardown();
@@ -800,25 +850,24 @@ namespace PgpCore.Tests
             // Arrange
             TestFactory testFactory = new TestFactory();
             await testFactory.ArrangeAsync(keyType, FileType.Known);
-            PGP pgp = new PGP();
+            EncryptionKeys encryptionKeys = new EncryptionKeys(testFactory.PublicKeyStream);
+            EncryptionKeys decryptionKeys = new EncryptionKeys(testFactory.PrivateKeyStream, testFactory.Password);
+            PGP pgpEncrypt = new PGP(encryptionKeys);
+            PGP pgpDecrypt = new PGP(decryptionKeys);
 
             // Act
-            using (FileStream inputFileStream = new FileStream(testFactory.ContentFilePath, FileMode.Open, FileAccess.Read))
+            using (Stream inputFileStream = testFactory.ContentStream)
             using (Stream outputFileStream = File.Create(testFactory.EncryptedContentFilePath))
-            using (Stream publicKeyStream = new FileStream(testFactory.PublicKeyFilePath, FileMode.Open, FileAccess.Read))
-                await pgp.EncryptStreamAsync(inputFileStream, outputFileStream, publicKeyStream);
+                await pgpEncrypt.EncryptStreamAsync(inputFileStream, outputFileStream);
 
-            using (FileStream inputFileStream = new FileStream(testFactory.EncryptedContentFilePath, FileMode.Open, FileAccess.Read))
+            using (Stream inputFileStream = testFactory.EncryptedContentStream)
             using (Stream outputFileStream = File.Create(testFactory.DecryptedContentFilePath))
-            using (Stream privateKeyStream = new FileStream(testFactory.PrivateKeyFilePath, FileMode.Open, FileAccess.Read))
-                await pgp.DecryptStreamAsync(inputFileStream, outputFileStream, privateKeyStream, testFactory.Password);
-
-            string decryptedContent = await File.ReadAllTextAsync(testFactory.DecryptedContentFilePath);
+                await pgpDecrypt.DecryptStreamAsync(inputFileStream, outputFileStream);
 
             // Assert
-            Assert.True(File.Exists(testFactory.EncryptedContentFilePath));
-            Assert.True(File.Exists(testFactory.DecryptedContentFilePath));
-            Assert.Equal(testFactory.Content, decryptedContent.Trim());
+            Assert.True(testFactory.EncryptedContentFileInfo.Exists);
+            Assert.True(testFactory.DecryptedContentFileInfo.Exists);
+            Assert.Equal(testFactory.Content, testFactory.DecryptedContent.Trim());
 
             // Teardown
             testFactory.Teardown();
@@ -836,34 +885,37 @@ namespace PgpCore.Tests
             await testFactory.ArrangeAsync(keyType, FileType.Known);
             await testFactory2.ArrangeAsync(KeyType.Generated, FileType.Known);
 
-            PGP pgp = new PGP();
+            List<Stream> keys = new List<Stream>()
+            {
+                testFactory.PublicKeyStream,
+                testFactory2.PublicKeyStream
+            };
+
+            EncryptionKeys encryptionKeys = new EncryptionKeys(keys, testFactory.PrivateKeyStream, testFactory.Password);
+            EncryptionKeys decryptionKeys = new EncryptionKeys(testFactory2.PrivateKeyStream, testFactory2.Password);
+
+            PGP pgpEncrypt = new PGP(encryptionKeys);
+            PGP pgpDecrypt = new PGP(decryptionKeys);
 
             // Act
-            using (FileStream inputFileStream = new FileStream(testFactory.ContentFilePath, FileMode.Open, FileAccess.Read))
+            using (Stream inputFileStream = testFactory.ContentStream)
             using (Stream outputFileStream = File.Create(testFactory.EncryptedContentFilePath))
-            using (Stream publicKeyStream1 = new FileStream(testFactory.PublicKeyFilePath, FileMode.Open, FileAccess.Read))
-            using (Stream publicKeyStream2 = new FileStream(testFactory2.PublicKeyFilePath, FileMode.Open, FileAccess.Read))
-                await pgp.EncryptStreamAsync(inputFileStream, outputFileStream, new List<Stream>() { publicKeyStream1, publicKeyStream2 });
+                await pgpEncrypt.EncryptStreamAsync(inputFileStream, outputFileStream);
 
-            using (FileStream inputFileStream = new FileStream(testFactory.EncryptedContentFilePath, FileMode.Open, FileAccess.Read))
+            using (Stream inputFileStream = testFactory.EncryptedContentStream)
             using (Stream outputFileStream = File.Create(testFactory.DecryptedContentFilePath))
-            using (Stream privateKeyStream = new FileStream(testFactory.PrivateKeyFilePath, FileMode.Open, FileAccess.Read))
-                await pgp.DecryptStreamAsync(inputFileStream, outputFileStream, privateKeyStream, testFactory.Password);
+                await pgpEncrypt.DecryptStreamAsync(inputFileStream, outputFileStream);
 
-            using (FileStream inputFileStream = new FileStream(testFactory.EncryptedContentFilePath, FileMode.Open, FileAccess.Read))
+            using (Stream inputFileStream = testFactory.EncryptedContentStream)
             using (Stream outputFileStream = File.Create(testFactory2.DecryptedContentFilePath))
-            using (Stream privateKeyStream = new FileStream(testFactory2.PrivateKeyFilePath, FileMode.Open, FileAccess.Read))
-                await pgp.DecryptStreamAsync(inputFileStream, outputFileStream, privateKeyStream, testFactory2.Password);
-
-            string decryptedContent1 = await File.ReadAllTextAsync(testFactory.DecryptedContentFilePath);
-            string decryptedContent2 = await File.ReadAllTextAsync(testFactory2.DecryptedContentFilePath);
+                await pgpDecrypt.DecryptStreamAsync(inputFileStream, outputFileStream);
 
             // Assert
-            Assert.True(File.Exists(testFactory.EncryptedContentFilePath));
-            Assert.True(File.Exists(testFactory.DecryptedContentFilePath));
-            Assert.True(File.Exists(testFactory2.DecryptedContentFilePath));
-            Assert.Equal(testFactory.Content, decryptedContent1.Trim());
-            Assert.Equal(testFactory.Content, decryptedContent2.Trim());
+            Assert.True(testFactory.EncryptedContentFileInfo.Exists);
+            Assert.True(testFactory.DecryptedContentFileInfo.Exists);
+            Assert.True(testFactory2.DecryptedContentFileInfo.Exists);
+            Assert.Equal(testFactory.Content, testFactory.DecryptedContent.Trim());
+            Assert.Equal(testFactory.Content, testFactory2.DecryptedContent.Trim());
 
             // Teardown
             testFactory.Teardown();
@@ -878,28 +930,24 @@ namespace PgpCore.Tests
             // Arrange
             TestFactory testFactory = new TestFactory();
             await testFactory.ArrangeAsync(keyType, FileType.Known);
-            PGP pgp = new PGP();
+            EncryptionKeys encryptionKeys = new EncryptionKeys(testFactory.PublicKeyStream, testFactory.PrivateKeyStream, testFactory.Password);
+            PGP pgp = new PGP(encryptionKeys);
 
             // Act
-            using (FileStream inputFileStream = new FileStream(testFactory.ContentFilePath, FileMode.Open, FileAccess.Read))
+            using (Stream inputFileStream = testFactory.ContentStream)
             using (Stream outputFileStream = File.Create(testFactory.EncryptedContentFilePath))
-            using (Stream publicKeyStream = new FileStream(testFactory.PublicKeyFilePath, FileMode.Open, FileAccess.Read))
-            using (Stream privateKeyStream = new FileStream(testFactory.PrivateKeyFilePath, FileMode.Open, FileAccess.Read))
-                await pgp.EncryptStreamAndSignAsync(inputFileStream, outputFileStream, publicKeyStream, privateKeyStream, testFactory.Password);
+                await pgp.EncryptStreamAndSignAsync(inputFileStream, outputFileStream);
 
-            using (FileStream inputFileStream = new FileStream(testFactory.EncryptedContentFilePath, FileMode.Open, FileAccess.Read))
+            using (Stream inputFileStream = testFactory.EncryptedContentStream)
             using (Stream outputFileStream = File.Create(testFactory.DecryptedContentFilePath))
-            using (Stream privateKeyStream = new FileStream(testFactory.PrivateKeyFilePath, FileMode.Open, FileAccess.Read))
-                await pgp.DecryptStreamAsync(inputFileStream, outputFileStream, privateKeyStream, testFactory.Password);
-
-            string decryptedContent = await File.ReadAllTextAsync(testFactory.DecryptedContentFilePath);
+                await pgp.DecryptStreamAsync(inputFileStream, outputFileStream);
 
             bool verified = pgp.VerifyFile(testFactory.EncryptedContentFilePath, testFactory.PublicKeyFilePath);
 
             // Assert
-            Assert.True(File.Exists(testFactory.EncryptedContentFilePath));
-            Assert.True(File.Exists(testFactory.DecryptedContentFilePath));
-            Assert.Equal(testFactory.Content, decryptedContent.Trim());
+            Assert.True(testFactory.EncryptedContentFileInfo.Exists);
+            Assert.True(testFactory.DecryptedContentFileInfo.Exists);
+            Assert.Equal(testFactory.Content, testFactory.DecryptedContent.Trim());
             Assert.True(verified);
 
             // Teardown
@@ -918,36 +966,42 @@ namespace PgpCore.Tests
             await testFactory.ArrangeAsync(keyType, FileType.Known);
             await testFactory2.ArrangeAsync(KeyType.Generated, FileType.Known);
 
-            PGP pgp = new PGP();
+            List<Stream> keys = new List<Stream>()
+            {
+                testFactory.PublicKeyStream,
+                testFactory2.PublicKeyStream
+            };
+
+            EncryptionKeys encryptionKeys = new EncryptionKeys(keys, testFactory.PrivateKeyStream, testFactory.Password);
+            EncryptionKeys decryptionKeys = new EncryptionKeys(testFactory2.PrivateKeyStream, testFactory2.Password);
+
+            PGP pgpEncrypt = new PGP(encryptionKeys);
+            PGP pgpDecrypt = new PGP(decryptionKeys);
 
             // Act
-            using (FileStream inputFileStream = new FileStream(testFactory.ContentFilePath, FileMode.Open, FileAccess.Read))
+            using (Stream inputFileStream = testFactory.ContentStream)
             using (Stream outputFileStream = File.Create(testFactory.EncryptedContentFilePath))
-            using (Stream publicKeyStream1 = new FileStream(testFactory.PublicKeyFilePath, FileMode.Open, FileAccess.Read))
-            using (Stream publicKeyStream2 = new FileStream(testFactory2.PublicKeyFilePath, FileMode.Open, FileAccess.Read))
-                await pgp.EncryptStreamAsync(inputFileStream, outputFileStream, new List<Stream>() { publicKeyStream1, publicKeyStream2 });
+                await pgpEncrypt.EncryptStreamAsync(inputFileStream, outputFileStream);
 
-            using (FileStream inputFileStream = new FileStream(testFactory.EncryptedContentFilePath, FileMode.Open, FileAccess.Read))
+            using (Stream inputFileStream = testFactory.EncryptedContentStream)
             using (Stream outputFileStream = File.Create(testFactory.DecryptedContentFilePath))
-            using (Stream privateKeyStream = new FileStream(testFactory.PrivateKeyFilePath, FileMode.Open, FileAccess.Read))
-                await pgp.DecryptStreamAsync(inputFileStream, outputFileStream, privateKeyStream, testFactory.Password);
+                await pgpEncrypt.DecryptStreamAsync(inputFileStream, outputFileStream);
 
-            using (FileStream inputFileStream = new FileStream(testFactory.EncryptedContentFilePath, FileMode.Open, FileAccess.Read))
+            using (Stream inputFileStream = testFactory.EncryptedContentStream)
             using (Stream outputFileStream = File.Create(testFactory2.DecryptedContentFilePath))
-            using (Stream privateKeyStream = new FileStream(testFactory2.PrivateKeyFilePath, FileMode.Open, FileAccess.Read))
-                await pgp.DecryptStreamAsync(inputFileStream, outputFileStream, privateKeyStream, testFactory2.Password);
+                await pgpDecrypt.DecryptStreamAsync(inputFileStream, outputFileStream);
 
-            string decryptedContent1 = await File.ReadAllTextAsync(testFactory.DecryptedContentFilePath);
-            string decryptedContent2 = await File.ReadAllTextAsync(testFactory2.DecryptedContentFilePath);
+            bool verified = false;
 
-            bool verified = await pgp.VerifyFileAsync(testFactory.EncryptedContentFilePath, testFactory.PublicKeyFilePath);
+            using (Stream inputFileStream = testFactory.EncryptedContentStream)
+                verified = await pgpEncrypt.VerifyStreamAsync(inputFileStream);
 
             // Assert
-            Assert.True(File.Exists(testFactory.EncryptedContentFilePath));
-            Assert.True(File.Exists(testFactory.DecryptedContentFilePath));
-            Assert.True(File.Exists(testFactory2.DecryptedContentFilePath));
-            Assert.Equal(testFactory.Content, decryptedContent1.Trim());
-            Assert.Equal(testFactory.Content, decryptedContent2.Trim());
+            Assert.True(testFactory.EncryptedContentFileInfo.Exists);
+            Assert.True(testFactory.DecryptedContentFileInfo.Exists);
+            Assert.True(testFactory2.DecryptedContentFileInfo.Exists);
+            Assert.Equal(testFactory.Content, testFactory.DecryptedContent.Trim());
+            Assert.Equal(testFactory.Content, testFactory2.DecryptedContent.Trim());
             Assert.True(verified);
 
             // Teardown
@@ -963,19 +1017,21 @@ namespace PgpCore.Tests
             // Arrange
             TestFactory testFactory = new TestFactory();
             await testFactory.ArrangeAsync(keyType, FileType.Known);
-            PGP pgp = new PGP();
+            EncryptionKeys encryptionKeys = new EncryptionKeys(testFactory.PublicKeyStream, testFactory.PrivateKeyStream, testFactory.Password);
+            PGP pgp = new PGP(encryptionKeys);
 
             // Act
-            using (FileStream inputFileStream = new FileStream(testFactory.ContentFilePath, FileMode.Open, FileAccess.Read))
+            using (Stream inputFileStream = testFactory.ContentStream)
             using (Stream outputFileStream = File.Create(testFactory.EncryptedContentFilePath))
-            using (Stream publicKeyStream = new FileStream(testFactory.PublicKeyFilePath, FileMode.Open, FileAccess.Read))
-            using (Stream privateKeyStream = new FileStream(testFactory.PrivateKeyFilePath, FileMode.Open, FileAccess.Read))
-                await pgp.EncryptStreamAndSignAsync(inputFileStream, outputFileStream, publicKeyStream, privateKeyStream, testFactory.Password);
+                await pgp.EncryptStreamAndSignAsync(inputFileStream, outputFileStream);
 
-            bool verified = await pgp.VerifyFileAsync(testFactory.EncryptedContentFilePath, testFactory.PublicKeyFilePath);
+            bool verified = false;
+
+            using (Stream inputFileStream = testFactory.EncryptedContentStream)
+                verified = await pgp.VerifyStreamAsync(inputFileStream);
 
             // Assert
-            Assert.True(File.Exists(testFactory.EncryptedContentFilePath));
+            Assert.True(testFactory.EncryptedContentFileInfo.Exists);
             Assert.True(verified);
 
             // Teardown
@@ -993,20 +1049,24 @@ namespace PgpCore.Tests
             TestFactory testFactory2 = new TestFactory();
             await testFactory.ArrangeAsync(keyType, FileType.Known);
             await testFactory2.ArrangeAsync(KeyType.Generated, FileType.Known);
+            EncryptionKeys encryptionKeys = new EncryptionKeys(testFactory.PublicKeyStream, testFactory.PrivateKeyStream, testFactory.Password);
+            EncryptionKeys decryptionKeys = new EncryptionKeys(testFactory2.PublicKeyStream);
 
-            PGP pgp = new PGP();
+            PGP pgpEncrypt = new PGP(encryptionKeys);
+            PGP pgpDecrypt = new PGP(decryptionKeys);
 
             // Act
-            using (FileStream inputFileStream = new FileStream(testFactory.ContentFilePath, FileMode.Open, FileAccess.Read))
+            using (Stream inputFileStream = testFactory.ContentStream)
             using (Stream outputFileStream = File.Create(testFactory.EncryptedContentFilePath))
-            using (Stream publicKeyStream = new FileStream(testFactory.PublicKeyFilePath, FileMode.Open, FileAccess.Read))
-            using (Stream privateKeyStream = new FileStream(testFactory.PrivateKeyFilePath, FileMode.Open, FileAccess.Read))
-                await pgp.EncryptStreamAndSignAsync(inputFileStream, outputFileStream, publicKeyStream, privateKeyStream, testFactory.Password);
+                await pgpEncrypt.EncryptStreamAndSignAsync(inputFileStream, outputFileStream);
 
-            bool verified = await pgp.VerifyFileAsync(testFactory.EncryptedContentFilePath, testFactory2.PublicKeyFilePath);
+            bool verified = false;
+
+            using (Stream inputFileStream = testFactory.EncryptedContentStream)
+                verified = await pgpDecrypt.VerifyStreamAsync(inputFileStream);
 
             // Assert
-            Assert.True(File.Exists(testFactory.EncryptedContentFilePath));
+            Assert.True(testFactory.EncryptedContentFileInfo.Exists);
             Assert.False(verified);
 
             // Teardown
@@ -1022,21 +1082,20 @@ namespace PgpCore.Tests
             // Arrange
             TestFactory testFactory = new TestFactory();
             await testFactory.ArrangeAsync(keyType, FileType.Known);
-            PGP pgp = new PGP();
+            EncryptionKeys encryptionKeys = new EncryptionKeys(testFactory.PublicKeyStream, testFactory.PrivateKeyStream, testFactory.Password);
+            PGP pgp = new PGP(encryptionKeys);
             bool verified = false;
 
             // Act
-            using (FileStream inputFileStream = new FileStream(testFactory.ContentFilePath, FileMode.Open, FileAccess.Read))
+            using (Stream inputFileStream = testFactory.ContentStream)
             using (Stream outputFileStream = File.Create(testFactory.SignedContentFilePath))
-            using (Stream privateKeyStream = new FileStream(testFactory.PrivateKeyFilePath, FileMode.Open, FileAccess.Read))
-                await pgp.SignStreamAsync(inputFileStream, outputFileStream, privateKeyStream, testFactory.Password);
+                await pgp.SignStreamAsync(inputFileStream, outputFileStream);
 
-            using (FileStream inputFileStream = new FileStream(testFactory.SignedContentFilePath, FileMode.Open, FileAccess.Read))
-            using (Stream publicKeyStream = new FileStream(testFactory.PublicKeyFilePath, FileMode.Open, FileAccess.Read))
-                verified = await pgp.VerifyStreamAsync(inputFileStream, publicKeyStream);
+            using (Stream inputFileStream = testFactory.SignedContentStream)
+                verified = await pgp.VerifyStreamAsync(inputFileStream);
 
             // Assert
-            Assert.True(File.Exists(testFactory.SignedContentFilePath));
+            Assert.True(testFactory.SignedContentFileInfo.Exists);
             Assert.True(verified);
 
             // Teardown
@@ -1055,21 +1114,23 @@ namespace PgpCore.Tests
             await testFactory.ArrangeAsync(keyType, FileType.Known);
             await testFactory2.ArrangeAsync(KeyType.Generated, FileType.Known);
 
-            PGP pgp = new PGP();
-            bool verified = false;
+            EncryptionKeys encryptionKeys = new EncryptionKeys(testFactory.PublicKeyStream, testFactory.PrivateKeyStream, testFactory.Password);
+            EncryptionKeys decryptionKeys = new EncryptionKeys(testFactory2.PublicKeyStream, testFactory2.PrivateKeyStream, testFactory2.Password);
+
+            PGP pgpEncrypt = new PGP(encryptionKeys);
+            PGP pgpDecrypt = new PGP(decryptionKeys);
+            bool verified = true;
 
             // Act
-            using (FileStream inputFileStream = new FileStream(testFactory.ContentFilePath, FileMode.Open, FileAccess.Read))
+            using (Stream inputFileStream = testFactory.ContentStream)
             using (Stream outputFileStream = File.Create(testFactory.SignedContentFilePath))
-            using (Stream privateKeyStream = new FileStream(testFactory.PrivateKeyFilePath, FileMode.Open, FileAccess.Read))
-                await pgp.SignStreamAsync(inputFileStream, outputFileStream, privateKeyStream, testFactory.Password);
+                await pgpEncrypt.SignStreamAsync(inputFileStream, outputFileStream);
 
-            using (FileStream inputFileStream = new FileStream(testFactory.SignedContentFilePath, FileMode.Open, FileAccess.Read))
-            using (Stream publicKeyStream = new FileStream(testFactory2.PublicKeyFilePath, FileMode.Open, FileAccess.Read))
-                verified = await pgp.VerifyStreamAsync(inputFileStream, publicKeyStream);
+            using (Stream inputFileStream = testFactory.SignedContentStream)
+                verified = await pgpDecrypt.VerifyStreamAsync(inputFileStream);
 
             // Assert
-            Assert.True(File.Exists(testFactory.SignedContentFilePath));
+            Assert.True(testFactory.SignedContentFileInfo.Exists);
             Assert.False(verified);
 
             // Teardown
@@ -1085,11 +1146,11 @@ namespace PgpCore.Tests
             // Arrange
             TestFactory testFactory = new TestFactory();
             await testFactory.ArrangeAsync(keyType, FileType.Known);
-            PGP pgp = new PGP();
-            string publicKey = System.IO.File.ReadAllText(testFactory.PublicKeyFilePath);
+            EncryptionKeys encryptionKeys = new EncryptionKeys(testFactory.PublicKey);
+            PGP pgp = new PGP(encryptionKeys);
 
             // Act
-            string encryptedContent = await pgp.EncryptArmoredStringAsync(testFactory.Content, publicKey);
+            string encryptedContent = await pgp.EncryptArmoredStringAsync(testFactory.Content);
 
             // Assert
             Assert.NotNull(encryptedContent);
@@ -1105,12 +1166,12 @@ namespace PgpCore.Tests
             // Arrange
             TestFactory testFactory = new TestFactory();
             await testFactory.ArrangeAsync(KeyType.Known, FileType.Known);
-            PGP pgp = new PGP();
-            string publicKey = System.IO.File.ReadAllText(testFactory.PublicKeyFilePath);
+            EncryptionKeys encryptionKeys = new EncryptionKeys(testFactory.PublicKey);
+            PGP pgp = new PGP(encryptionKeys);
             pgp.HashAlgorithmTag = hashAlgorithmTag;
 
             // Act
-            string encryptedContent = await pgp.EncryptArmoredStringAsync(testFactory.Content, publicKey);
+            string encryptedContent = await pgp.EncryptArmoredStringAsync(testFactory.Content);
 
             // Assert
             Assert.NotNull(encryptedContent);
@@ -1128,11 +1189,11 @@ namespace PgpCore.Tests
             // Arrange
             TestFactory testFactory = new TestFactory();
             await testFactory.ArrangeAsync(keyType, FileType.Known);
-            string privateKey = System.IO.File.ReadAllText(testFactory.PrivateKeyFilePath);
-            PGP pgp = new PGP();
+            EncryptionKeys encryptionKeys = new EncryptionKeys(testFactory.PrivateKey, testFactory.Password);
+            PGP pgp = new PGP(encryptionKeys);
 
             // Act
-            string signedContent = await pgp.SignArmoredStringAsync(testFactory.Content, privateKey, testFactory.Password);
+            string signedContent = await pgp.SignArmoredStringAsync(testFactory.Content);
 
             // Assert
             Assert.NotNull(signedContent);
@@ -1150,11 +1211,11 @@ namespace PgpCore.Tests
             // Arrange
             TestFactory testFactory = new TestFactory();
             await testFactory.ArrangeAsync(keyType, FileType.Known);
-            string privateKey = System.IO.File.ReadAllText(testFactory.PrivateKeyFilePath);
-            PGP pgp = new PGP();
+            EncryptionKeys encryptionKeys = new EncryptionKeys(testFactory.PrivateKey, testFactory.Password);
+            PGP pgp = new PGP(encryptionKeys);
 
             // Act
-            string clearSignedContent = await pgp.ClearSignArmoredStringAsync(testFactory.Content, privateKey, testFactory.Password);
+            string clearSignedContent = await pgp.ClearSignArmoredStringAsync(testFactory.Content);
 
             // Assert
             Assert.NotNull(clearSignedContent);
@@ -1172,15 +1233,14 @@ namespace PgpCore.Tests
             // Arrange
             TestFactory testFactory = new TestFactory();
             await testFactory.ArrangeAsync(keyType, FileType.Known);
-            string publicKey = System.IO.File.ReadAllText(testFactory.PublicKeyFilePath);
-            string privateKey = System.IO.File.ReadAllText(testFactory.PrivateKeyFilePath);
-            PGP pgp = new PGP();
+            EncryptionKeys encryptionKeys = new EncryptionKeys(testFactory.PublicKey, testFactory.PrivateKey, testFactory.Password);
+            PGP pgp = new PGP(encryptionKeys);
 
             // Act
-            string clearSignedContent = await pgp.ClearSignArmoredStringAsync(testFactory.Content, privateKey, testFactory.Password);
+            string clearSignedContent = await pgp.ClearSignArmoredStringAsync(testFactory.Content);
 
             // Assert
-            Assert.True(await pgp.VerifyClearArmoredStringAsync(clearSignedContent, publicKey));
+            Assert.True(await pgp.VerifyClearArmoredStringAsync(clearSignedContent));
 
             // Teardown
             testFactory.Teardown();
@@ -1196,17 +1256,19 @@ namespace PgpCore.Tests
             TestFactory testFactory = new TestFactory();
             TestFactory testFactory2 = new TestFactory();
             await testFactory.ArrangeAsync(keyType, FileType.Known);
-            string privateKey = System.IO.File.ReadAllText(testFactory.PrivateKeyFilePath);
             await testFactory2.ArrangeAsync(KeyType.Generated);
-            string publicKey = System.IO.File.ReadAllText(testFactory2.PublicKeyFilePath);
-            
-            PGP pgp = new PGP();
+
+            EncryptionKeys encryptionKeys = new EncryptionKeys(testFactory.PublicKey, testFactory.PrivateKey, testFactory.Password);
+            EncryptionKeys decryptionKeys = new EncryptionKeys(testFactory2.PublicKey, testFactory2.PrivateKey, testFactory2.Password);
+
+            PGP pgpEncrypt = new PGP(encryptionKeys);
+            PGP pgpDecrypt = new PGP(decryptionKeys);
 
             // Act
-            string clearSignedContent = await pgp.ClearSignArmoredStringAsync(testFactory.Content, privateKey, testFactory.Password);
+            string clearSignedContent = await pgpEncrypt.ClearSignArmoredStringAsync(testFactory.Content);
 
             // Assert
-            Assert.False(await pgp.VerifyClearArmoredStringAsync(clearSignedContent, publicKey));
+            Assert.False(await pgpDecrypt.VerifyClearArmoredStringAsync(clearSignedContent));
 
             // Teardown
             testFactory.Teardown();
@@ -1225,15 +1287,18 @@ namespace PgpCore.Tests
             await testFactory.ArrangeAsync(keyType, FileType.Known);
             await testFactory2.ArrangeAsync(KeyType.Generated);
 
-            PGP pgp = new PGP();
+            
             List<string> keys = new List<string>()
             {
-                System.IO.File.ReadAllText(testFactory.PublicKeyFilePath),
-                System.IO.File.ReadAllText(testFactory2.PublicKeyFilePath)
+                testFactory.PublicKey,
+                testFactory2.PublicKey
             };
 
+            EncryptionKeys encryptionKeys = new EncryptionKeys(keys);
+            PGP pgp = new PGP(encryptionKeys);
+
             // Act
-            string encryptedContent = await pgp.EncryptArmoredStringAsync(testFactory.Content, keys);
+            string encryptedContent = await pgp.EncryptArmoredStringAsync(testFactory.Content);
 
             // Assert
             Assert.NotNull(encryptedContent);
@@ -1252,12 +1317,11 @@ namespace PgpCore.Tests
             // Arrange
             TestFactory testFactory = new TestFactory();
             await testFactory.ArrangeAsync(keyType, FileType.Known);
-            string publicKey = System.IO.File.ReadAllText(testFactory.PublicKeyFilePath);
-            string privateKey = System.IO.File.ReadAllText(testFactory.PrivateKeyFilePath);
-            PGP pgp = new PGP();
+            EncryptionKeys encryptionKeys = new EncryptionKeys(testFactory.PublicKey, testFactory.PrivateKey, testFactory.Password);
+            PGP pgp = new PGP(encryptionKeys);
 
             // Act
-            string encryptedAndSignedContent = await pgp.EncryptArmoredStringAndSignAsync(testFactory.Content, publicKey, privateKey, testFactory.Password);
+            string encryptedAndSignedContent = await pgp.EncryptArmoredStringAndSignAsync(testFactory.Content);
 
             // Assert
             Assert.NotNull(encryptedAndSignedContent);
@@ -1277,17 +1341,18 @@ namespace PgpCore.Tests
             TestFactory testFactory2 = new TestFactory();
             await testFactory.ArrangeAsync(keyType, FileType.Known);
             await testFactory2.ArrangeAsync(KeyType.Generated);
-            string privateKey = System.IO.File.ReadAllText(testFactory.PrivateKeyFilePath);
-
-            PGP pgp = new PGP();
+            
             List<string> keys = new List<string>()
             {
-                System.IO.File.ReadAllText(testFactory.PublicKeyFilePath),
-                System.IO.File.ReadAllText(testFactory2.PublicKeyFilePath)
+                testFactory.PublicKey,
+                testFactory2.PublicKey
             };
 
+            EncryptionKeys encryptionKeys = new EncryptionKeys(keys, testFactory.PrivateKey, testFactory.Password);
+            PGP pgp = new PGP(encryptionKeys);
+
             // Act
-            string encryptedAndSignedContent = await pgp.EncryptArmoredStringAndSignAsync(testFactory.Content, keys, privateKey, testFactory.Password);
+            string encryptedAndSignedContent = await pgp.EncryptArmoredStringAndSignAsync(testFactory.Content);
 
             // Assert
             Assert.NotNull(encryptedAndSignedContent);
@@ -1306,13 +1371,12 @@ namespace PgpCore.Tests
             // Arrange
             TestFactory testFactory = new TestFactory();
             await testFactory.ArrangeAsync(keyType, FileType.Known);
-            string publicKey = System.IO.File.ReadAllText(testFactory.PublicKeyFilePath);
-            string privateKey = System.IO.File.ReadAllText(testFactory.PrivateKeyFilePath);
-            PGP pgp = new PGP();
+            EncryptionKeys encryptionKeys = new EncryptionKeys(testFactory.PublicKey, testFactory.PrivateKey, testFactory.Password);
+            PGP pgp = new PGP(encryptionKeys);
 
             // Act
-            string encryptedContent = await pgp.EncryptArmoredStringAsync(testFactory.Content, publicKey);
-            string decryptedContent = await pgp.DecryptArmoredStringAsync(encryptedContent, privateKey, testFactory.Password);
+            string encryptedContent = await pgp.EncryptArmoredStringAsync(testFactory.Content);
+            string decryptedContent = await pgp.DecryptArmoredStringAsync(encryptedContent);
 
             // Assert
             Assert.NotNull(encryptedContent);
@@ -1330,14 +1394,15 @@ namespace PgpCore.Tests
             // Arrange
             TestFactory testFactory = new TestFactory();
             await testFactory.ArrangeAsync(KeyType.Known, FileType.Known);
-            string publicKey = System.IO.File.ReadAllText(testFactory.PublicKeyFilePath);
-            string privateKey = System.IO.File.ReadAllText(testFactory.PrivateKeyFilePath);
-            PGP pgp = new PGP();
-            pgp.HashAlgorithmTag = hashAlgorithmTag;
+            EncryptionKeys encryptionKeys = new EncryptionKeys(testFactory.PublicKey, testFactory.PrivateKey, testFactory.Password);
+            PGP pgp = new PGP(encryptionKeys)
+            {
+                HashAlgorithmTag = hashAlgorithmTag
+            };
 
             // Act
-            string encryptedContent = await pgp.EncryptArmoredStringAsync(testFactory.Content, publicKey);
-            string decryptedContent = await pgp.DecryptArmoredStringAsync(encryptedContent, privateKey, testFactory.Password);
+            string encryptedContent = await pgp.EncryptArmoredStringAsync(testFactory.Content);
+            string decryptedContent = await pgp.DecryptArmoredStringAsync(encryptedContent);
 
             // Assert
             Assert.NotNull(encryptedContent);
@@ -1359,20 +1424,23 @@ namespace PgpCore.Tests
             TestFactory testFactory2 = new TestFactory();
             await testFactory.ArrangeAsync(keyType, FileType.Known);
             await testFactory2.ArrangeAsync(KeyType.Generated, FileType.Known);
-            string privateKey = System.IO.File.ReadAllText(testFactory.PrivateKeyFilePath);
-            string privateKey2 = System.IO.File.ReadAllText(testFactory2.PrivateKeyFilePath);
 
-            PGP pgp = new PGP();
             List<string> keys = new List<string>()
             {
-                System.IO.File.ReadAllText(testFactory.PublicKeyFilePath),
-                System.IO.File.ReadAllText(testFactory2.PublicKeyFilePath)
+                testFactory.PublicKey,
+                testFactory2.PublicKey
             };
 
+            EncryptionKeys encryptionKeys = new EncryptionKeys(keys, testFactory.PrivateKey, testFactory.Password);
+            EncryptionKeys decryptionKeys = new EncryptionKeys(testFactory2.PrivateKey, testFactory2.Password);
+
+            PGP pgpEncrypt = new PGP(encryptionKeys);
+            PGP pgpDecrypt = new PGP(decryptionKeys);
+
             // Act
-            string encryptedContent = await pgp.EncryptArmoredStringAsync(testFactory.Content, keys);
-            string decryptedContent1 = await pgp.DecryptArmoredStringAsync(encryptedContent, privateKey, testFactory.Password);
-            string decryptedContent2 = await pgp.DecryptArmoredStringAsync(encryptedContent, privateKey2, testFactory2.Password);
+            string encryptedContent = await pgpEncrypt.EncryptArmoredStringAsync(testFactory.Content);
+            string decryptedContent1 = await pgpEncrypt.DecryptArmoredStringAsync(encryptedContent);
+            string decryptedContent2 = await pgpDecrypt.DecryptArmoredStringAsync(encryptedContent);
 
             // Assert
             Assert.NotNull(encryptedContent);
@@ -1394,13 +1462,12 @@ namespace PgpCore.Tests
             // Arrange
             TestFactory testFactory = new TestFactory();
             await testFactory.ArrangeAsync(keyType, FileType.Known);
-            string publicKey = System.IO.File.ReadAllText(testFactory.PublicKeyFilePath);
-            string privateKey = System.IO.File.ReadAllText(testFactory.PrivateKeyFilePath);
-            PGP pgp = new PGP();
+            EncryptionKeys encryptionKeys = new EncryptionKeys(testFactory.PublicKey, testFactory.PrivateKey, testFactory.Password);
+            PGP pgp = new PGP(encryptionKeys);
 
             // Act
-            string encryptedContent = await pgp.EncryptArmoredStringAndSignAsync(testFactory.Content, publicKey, privateKey, testFactory.Password);
-            string decryptedContent = await pgp.DecryptArmoredStringAsync(encryptedContent, privateKey, testFactory.Password);
+            string encryptedContent = await pgp.EncryptArmoredStringAndSignAsync(testFactory.Content);
+            string decryptedContent = await pgp.DecryptArmoredStringAsync(encryptedContent);
 
             // Assert
             Assert.NotNull(encryptedContent);
@@ -1422,20 +1489,23 @@ namespace PgpCore.Tests
             TestFactory testFactory2 = new TestFactory();
             await testFactory.ArrangeAsync(keyType, FileType.Known);
             await testFactory2.ArrangeAsync(KeyType.Generated, FileType.Known);
-            string privateKey = System.IO.File.ReadAllText(testFactory.PrivateKeyFilePath);
-            string privateKey2 = System.IO.File.ReadAllText(testFactory2.PrivateKeyFilePath);
 
-            PGP pgp = new PGP();
             List<string> keys = new List<string>()
             {
-                System.IO.File.ReadAllText(testFactory.PublicKeyFilePath),
-                System.IO.File.ReadAllText(testFactory2.PublicKeyFilePath)
+                testFactory.PublicKey,
+                testFactory2.PublicKey
             };
 
+            EncryptionKeys encryptionKeys = new EncryptionKeys(keys, testFactory.PrivateKey, testFactory.Password);
+            EncryptionKeys decryptionKeys = new EncryptionKeys(testFactory2.PrivateKey, testFactory2.Password);
+
+            PGP pgpEncrypt = new PGP(encryptionKeys);
+            PGP pgpDecrypt = new PGP(decryptionKeys);
+
             // Act
-            string encryptedAndSignedContent = await pgp.EncryptArmoredStringAndSignAsync(testFactory.Content, keys, privateKey, testFactory.Password);
-            string decryptedContent1 = await pgp.DecryptArmoredStringAsync(encryptedAndSignedContent, privateKey, testFactory.Password);
-            string decryptedContent2 = await pgp.DecryptArmoredStringAsync(encryptedAndSignedContent, privateKey2, testFactory2.Password);
+            string encryptedAndSignedContent = await pgpEncrypt.EncryptArmoredStringAndSignAsync(testFactory.Content);
+            string decryptedContent1 = await pgpEncrypt.DecryptArmoredStringAsync(encryptedAndSignedContent);
+            string decryptedContent2 = await pgpDecrypt.DecryptArmoredStringAsync(encryptedAndSignedContent);
 
             // Assert
             Assert.NotNull(encryptedAndSignedContent);
@@ -1458,18 +1528,14 @@ namespace PgpCore.Tests
             TestFactory testFactory = new TestFactory();
             TestFactory testFactory2 = new TestFactory();
             await testFactory.ArrangeAsync(keyType, FileType.Known);
-            await testFactory2.ArrangeAsync(KeyType.Generated, FileType.Known);
-            string publicKey = System.IO.File.ReadAllText(testFactory.PublicKeyFilePath);
-            string publicKey2 = System.IO.File.ReadAllText(testFactory2.PublicKeyFilePath);
-            string privateKey2 = System.IO.File.ReadAllText(testFactory2.PrivateKeyFilePath);
 
-            PGP pgp = new PGP();
+            EncryptionKeys encryptionKeys = new EncryptionKeys(testFactory.PublicKey, testFactory.PrivateKey, testFactory.Password);
+            PGP pgp = new PGP(encryptionKeys);
 
             // Act
             string decryptedContent = null;
-            string encryptedContent = await pgp.EncryptArmoredStringAsync(testFactory.Content, publicKey2);
-            var ex = await Assert.ThrowsAsync<PgpException>(async () => decryptedContent = await pgp.DecryptArmoredStringAndVerifyAsync(encryptedContent,
-                publicKey, privateKey2, testFactory2.Password));
+            string encryptedContent = await pgp.EncryptArmoredStringAsync(testFactory.Content);
+            var ex = await Assert.ThrowsAsync<PgpException>(async () => decryptedContent = await pgp.DecryptArmoredStringAndVerifyAsync(encryptedContent));
 
             // Assert
             Assert.Equal("File was not signed.", ex.Message);
@@ -1491,17 +1557,16 @@ namespace PgpCore.Tests
             TestFactory testFactory2 = new TestFactory();
             await testFactory.ArrangeAsync(keyType, FileType.Known);
             await testFactory2.ArrangeAsync(KeyType.Generated, FileType.Known);
-            string publicKey = System.IO.File.ReadAllText(testFactory.PublicKeyFilePath);
-            string publicKey2 = System.IO.File.ReadAllText(testFactory2.PublicKeyFilePath);
-            string privateKey = System.IO.File.ReadAllText(testFactory.PrivateKeyFilePath);
+            EncryptionKeys encryptionKeys = new EncryptionKeys(testFactory.PublicKey, testFactory.PrivateKey, testFactory.Password);
+            EncryptionKeys decryptionKeys = new EncryptionKeys(testFactory2.PublicKey, testFactory.PrivateKey, testFactory.Password);
 
-            PGP pgp = new PGP();
+            PGP pgpEncrypt = new PGP(encryptionKeys);
+            PGP pgpDecrypt = new PGP(decryptionKeys);
 
             // Act
             string decryptedContent = null;
-            string encryptedContent = await pgp.EncryptArmoredStringAndSignAsync(testFactory.Content, publicKey, privateKey, testFactory.Password);
-            var ex = await Assert.ThrowsAsync<PgpException>(async () => decryptedContent = await pgp.DecryptArmoredStringAndVerifyAsync(encryptedContent,
-                publicKey2, privateKey, testFactory.Password));
+            string encryptedContent = await pgpEncrypt.EncryptArmoredStringAndSignAsync(testFactory.Content);
+            var ex = await Assert.ThrowsAsync<PgpException>(async () => decryptedContent = await pgpDecrypt.DecryptArmoredStringAndVerifyAsync(encryptedContent));
 
             // Assert
             Assert.Equal("Failed to verify file.", ex.Message);
@@ -1521,13 +1586,12 @@ namespace PgpCore.Tests
             // Arrange
             TestFactory testFactory = new TestFactory();
             await testFactory.ArrangeAsync(keyType, FileType.Known);
-            string publicKey = System.IO.File.ReadAllText(testFactory.PublicKeyFilePath);
-            string privateKey = System.IO.File.ReadAllText(testFactory.PrivateKeyFilePath);
-            PGP pgp = new PGP();
+            EncryptionKeys encryptionKeys = new EncryptionKeys(testFactory.PublicKey, testFactory.PrivateKey, testFactory.Password);
+            PGP pgp = new PGP(encryptionKeys);
 
             // Act
-            string encryptedContent = await pgp.EncryptArmoredStringAndSignAsync(testFactory.Content, publicKey, privateKey, testFactory.Password);
-            string decryptedContent = await pgp.DecryptArmoredStringAndVerifyAsync(encryptedContent, publicKey, privateKey, testFactory.Password);
+            string encryptedContent = await pgp.EncryptArmoredStringAndSignAsync(testFactory.Content);
+            string decryptedContent = await pgp.DecryptArmoredStringAndVerifyAsync(encryptedContent);
 
             // Assert
             Assert.NotNull(encryptedContent);
@@ -1547,16 +1611,15 @@ namespace PgpCore.Tests
             // Arrange
             TestFactory testFactory = new TestFactory();
             await testFactory.ArrangeAsync(keyType, FileType.Known);
-            string publicKey = System.IO.File.ReadAllText(testFactory.PublicKeyFilePath);
-            string privateKey = System.IO.File.ReadAllText(testFactory.PrivateKeyFilePath);
-            PGP pgp = new PGP
+            EncryptionKeys encryptionKeys = new EncryptionKeys(testFactory.PublicKey, testFactory.PrivateKey, testFactory.Password);
+            PGP pgp = new PGP(encryptionKeys)
             {
                 CompressionAlgorithm = CompressionAlgorithmTag.Zip,
             };
 
             // Act
-            string encryptedContent = await pgp.EncryptArmoredStringAndSignAsync(testFactory.Content, publicKey, privateKey, testFactory.Password);
-            string decryptedContent = await pgp.DecryptArmoredStringAndVerifyAsync(encryptedContent, publicKey, privateKey, testFactory.Password);
+            string encryptedContent = await pgp.EncryptArmoredStringAndSignAsync(testFactory.Content);
+            string decryptedContent = await pgp.DecryptArmoredStringAndVerifyAsync(encryptedContent);
 
             // Assert
             Assert.NotNull(encryptedContent);
@@ -1578,16 +1641,15 @@ namespace PgpCore.Tests
             TestFactory testFactory2 = new TestFactory();
             await testFactory.ArrangeAsync(keyType, FileType.Known);
             await testFactory2.ArrangeAsync(KeyType.Generated, FileType.Known);
-            string publicKey = System.IO.File.ReadAllText(testFactory.PublicKeyFilePath);
-            string privateKey = System.IO.File.ReadAllText(testFactory.PrivateKeyFilePath);
-            string publicKey2 = System.IO.File.ReadAllText(testFactory2.PublicKeyFilePath);
-            string privateKey2 = System.IO.File.ReadAllText(testFactory2.PrivateKeyFilePath);
+            EncryptionKeys encryptionKeys = new EncryptionKeys(testFactory2.PublicKey, testFactory.PrivateKey, testFactory.Password);
+            EncryptionKeys decryptionKeys = new EncryptionKeys(testFactory.PublicKey, testFactory2.PrivateKey, testFactory2.Password);
 
-            PGP pgp = new PGP();
+            PGP pgpEncrypt = new PGP(encryptionKeys);
+            PGP pgpDecrypt = new PGP(decryptionKeys);
 
             // Act
-            string encryptedContent = await pgp.EncryptArmoredStringAndSignAsync(testFactory.Content, publicKey2, privateKey, testFactory.Password);
-            string decryptedContent = await pgp.DecryptArmoredStringAndVerifyAsync(encryptedContent, publicKey, privateKey2, testFactory2.Password);
+            string encryptedContent = await pgpEncrypt.EncryptArmoredStringAndSignAsync(testFactory.Content);
+            string decryptedContent = await pgpDecrypt.DecryptArmoredStringAndVerifyAsync(encryptedContent);
 
             // Assert
             Assert.NotNull(encryptedContent);
@@ -1607,13 +1669,12 @@ namespace PgpCore.Tests
             // Arrange
             TestFactory testFactory = new TestFactory();
             await testFactory.ArrangeAsync(keyType, FileType.Known);
-            string publicKey = System.IO.File.ReadAllText(testFactory.PublicKeyFilePath);
-            string privateKey = System.IO.File.ReadAllText(testFactory.PrivateKeyFilePath);
-            PGP pgp = new PGP();
+            EncryptionKeys encryptionKeys = new EncryptionKeys(testFactory.PublicKey, testFactory.PrivateKey, testFactory.Password);
+            PGP pgp = new PGP(encryptionKeys);
 
             // Act
-            string encryptedContent = await pgp.EncryptArmoredStringAndSignAsync(testFactory.Content, publicKey, privateKey, testFactory.Password);
-            bool verified = await pgp.VerifyArmoredStringAsync(encryptedContent, publicKey);
+            string encryptedContent = await pgp.EncryptArmoredStringAndSignAsync(testFactory.Content);
+            bool verified = await pgp.VerifyArmoredStringAsync(encryptedContent);
 
             // Assert
             Assert.NotNull(encryptedContent);
@@ -1634,15 +1695,15 @@ namespace PgpCore.Tests
             TestFactory testFactory2 = new TestFactory();
             await testFactory.ArrangeAsync(keyType, FileType.Known);
             await testFactory2.ArrangeAsync(KeyType.Generated, FileType.Known);
-            string publicKey = System.IO.File.ReadAllText(testFactory.PublicKeyFilePath);
-            string privateKey = System.IO.File.ReadAllText(testFactory.PrivateKeyFilePath);
-            string publicKey2 = System.IO.File.ReadAllText(testFactory2.PublicKeyFilePath);
+            EncryptionKeys encryptionKeys = new EncryptionKeys(testFactory.PublicKey, testFactory.PrivateKey, testFactory.Password);
+            EncryptionKeys decryptionKeys = new EncryptionKeys(testFactory2.PublicKey, testFactory2.PrivateKey, testFactory2.Password);
 
-            PGP pgp = new PGP();
+            PGP pgpEncrypt = new PGP(encryptionKeys);
+            PGP pgpDecrypt = new PGP(decryptionKeys);
 
             // Act
-            string encryptedContent = await pgp.EncryptArmoredStringAndSignAsync(testFactory.Content, publicKey, privateKey, testFactory.Password);
-            bool verified = await pgp.VerifyArmoredStringAsync(encryptedContent, publicKey2);
+            string encryptedContent = await pgpEncrypt.EncryptArmoredStringAndSignAsync(testFactory.Content);
+            bool verified = await pgpDecrypt.VerifyArmoredStringAsync(encryptedContent);
 
             // Assert
             Assert.NotNull(encryptedContent);
@@ -1661,13 +1722,12 @@ namespace PgpCore.Tests
             // Arrange
             TestFactory testFactory = new TestFactory();
             await testFactory.ArrangeAsync(keyType, FileType.Known);
-            string publicKey = System.IO.File.ReadAllText(testFactory.PublicKeyFilePath);
-            string privateKey = System.IO.File.ReadAllText(testFactory.PrivateKeyFilePath);
-            PGP pgp = new PGP();
+            EncryptionKeys encryptionKeys = new EncryptionKeys(testFactory.PublicKey, testFactory.PrivateKey, testFactory.Password);
+            PGP pgp = new PGP(encryptionKeys);
 
             // Act
-            string signedContent = await pgp.SignArmoredStringAsync(testFactory.Content, privateKey, testFactory.Password);
-            bool verified = await pgp.VerifyArmoredStringAsync(signedContent, publicKey);
+            string signedContent = await pgp.SignArmoredStringAsync(testFactory.Content);
+            bool verified = await pgp.VerifyArmoredStringAsync(signedContent);
 
             // Assert
             Assert.NotNull(signedContent);
@@ -1688,14 +1748,15 @@ namespace PgpCore.Tests
             TestFactory testFactory2 = new TestFactory();
             await testFactory.ArrangeAsync(keyType, FileType.Known);
             await testFactory2.ArrangeAsync(KeyType.Generated, FileType.Known);
-            string privateKey = System.IO.File.ReadAllText(testFactory.PrivateKeyFilePath);
-            string publicKey2 = System.IO.File.ReadAllText(testFactory2.PublicKeyFilePath);
+            EncryptionKeys encryptionKeys = new EncryptionKeys(testFactory.PublicKey, testFactory.PrivateKey, testFactory.Password);
+            EncryptionKeys decryptionKeys = new EncryptionKeys(testFactory2.PublicKey);
 
-            PGP pgp = new PGP();
+            PGP pgpEncrypt = new PGP(encryptionKeys);
+            PGP pgpDecrypt = new PGP(decryptionKeys);
 
             // Act
-            string signedContent = await pgp.SignArmoredStringAsync(testFactory.Content, privateKey, testFactory.Password);
-            bool verified = await pgp.VerifyArmoredStringAsync(signedContent, publicKey2);
+            string signedContent = await pgpEncrypt.SignArmoredStringAsync(testFactory.Content);
+            bool verified = await pgpDecrypt.VerifyArmoredStringAsync(signedContent);
 
             // Assert
             Assert.NotNull(signedContent);
